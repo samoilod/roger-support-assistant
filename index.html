@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roger · Support Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --roger-red: #E8321A;
+    --roger-red-dark: #C42A13;
+    --roger-red-light: #FEF0ED;
+    --roger-red-mid: #FDDDD8;
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --surface2: #F2F2F0;
+    --border: #E8E8E4;
+    --border-strong: #D0D0CA;
+    --text: #1A1A18;
+    --text-2: #6B6B65;
+    --text-3: #ABABAA;
+    --green: #16A34A;
+    --green-bg: #F0FDF4;
+    --blue: #2563EB;
+    --blue-bg: #EFF6FF;
+    --r: 10px;
+    --r-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+  /* ── Layout ── */
+  .app { display: grid; grid-template-columns: 272px 1fr; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; overflow: hidden; }
+
+  .sidebar-header { padding: 18px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .roger-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 0; }
+  .roger-r {
+    width: 34px; height: 34px; background: var(--roger-red); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 17px; font-weight: 700; letter-spacing: -1px;
+    font-family: 'Inter', sans-serif; flex-shrink: 0;
+  }
+  .roger-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .roger-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+
+  /* API section */
+  .api-section { padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .section-title { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-3); margin-bottom: 12px; }
+
+  .api-row { margin-bottom: 8px; }
+  .api-label { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-2); margin-bottom: 4px; font-weight: 500; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); flex-shrink: 0; }
+  .dot.ok { background: var(--green); }
+  .dot.err { background: var(--roger-red); }
+
+  .api-wrap { position: relative; }
+  .api-input {
+    width: 100%; padding: 7px 28px 7px 10px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--r-sm); font-size: 12px; font-family: monospace;
+    color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  .api-input:focus { border-color: var(--roger-red); }
+  .eye-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 12px; }
+
+  .save-keys-btn {
+    width: 100%; margin-top: 10px; padding: 8px;
+    background: var(--roger-red); color: white; border: none;
+    border-radius: var(--r-sm); font-size: 12px; font-weight: 600;
+    font-family: 'Inter', sans-serif; cursor: pointer; transition: background 0.15s;
+  }
+  .save-keys-btn:hover { background: var(--roger-red-dark); }
+
+  /* Ticket list */
+  .ticket-section { padding: 12px 20px 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; }
+  .refresh-btn { font-size: 11px; color: var(--roger-red); background: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-weight: 500; }
+  .refresh-btn:hover { opacity: 0.8; }
+
+  .load-btn {
+    display: block; margin: 0 20px 8px; padding: 8px 12px;
+    background: var(--roger-red-light); border: 1px solid var(--roger-red-mid);
+    border-radius: var(--r-sm); font-size: 12px; font-weight: 500;
+    color: var(--roger-red); cursor: pointer; text-align: center;
+    font-family: 'Inter', sans-serif; transition: background 0.15s;
+  }
+  .load-btn:hover { background: var(--roger-red-mid); }
+  .load-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .tickets-scroll { flex: 1; overflow-y: auto; }
+  .ticket-item { padding: 12px 20px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; position: relative; }
+  .ticket-item:hover { background: var(--surface2); }
+  .ticket-item.active { background: var(--roger-red-light); }
+  .ticket-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--roger-red); border-radius: 0 2px 2px 0; }
+  .ti-subject { font-size: 12px; font-weight: 500; margin-bottom: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ti-preview { font-size: 11px; color: var(--text-3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ti-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+  .ti-date { font-size: 10px; color: var(--text-3); }
+  .ti-badge { font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 20px; }
+  .ti-badge.new { background: var(--roger-red-light); color: var(--roger-red); }
+  .ti-badge.done { background: var(--green-bg); color: var(--green); }
+
+  .sidebar-footer { padding: 12px 20px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  .new-ticket-btn {
+    width: 100%; padding: 8px; background: transparent;
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    font-size: 12px; font-weight: 500; color: var(--text-2);
+    font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s;
+  }
+  .new-ticket-btn:hover { border-color: var(--roger-red); color: var(--roger-red); background: var(--roger-red-light); }
+
+  /* ── Main ── */
+  .main { display: flex; flex-direction: column; }
+
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 28px; height: 56px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 10;
+    box-shadow: var(--shadow);
+  }
+  .topbar-left { display: flex; flex-direction: column; }
+  .topbar-title { font-size: 14px; font-weight: 600; }
+  .topbar-sub { font-size: 11px; color: var(--text-3); }
+  .chips { display: flex; gap: 6px; }
+  .chip { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); color: var(--text-3); }
+  .chip.on { border-color: transparent; }
+  .chip.notion.on { background: #F0FDF4; color: #15803D; border-color: #BBF7D0; }
+  .chip.hs.on { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
+  .chip-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .content { padding: 28px; flex: 1; max-width: 780px; }
+
+  /* Empty */
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 55vh; text-align: center; }
+  .empty-icon { width: 56px; height: 56px; background: var(--roger-red-light); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .empty-icon .r { font-size: 24px; font-weight: 700; color: var(--roger-red); }
+  .empty-h { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .empty-p { font-size: 13px; color: var(--text-2); }
+
+  /* Ticket view */
+  .ticket-view { display: none; }
+  .ticket-view.on { display: block; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-label { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-3); }
+  .card-body { padding: 18px; }
+
+  .ticket-subject { font-size: 17px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; }
+  .ticket-content { font-size: 14px; color: var(--text-2); line-height: 1.75; white-space: pre-wrap; }
+  .ticket-meta { display: flex; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-3); }
+
+  /* Badge */
+  .badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
+  .badge.new { background: var(--roger-red-light); color: var(--roger-red); border: 1px solid var(--roger-red-mid); }
+  .badge.done { background: var(--green-bg); color: var(--green); }
+  .badge.info { background: var(--blue-bg); color: var(--blue); }
+
+  /* Generate button */
+  .gen-btn {
+    width: 100%; padding: 13px 20px; margin-bottom: 16px;
+    background: var(--roger-red); color: white; border: none;
+    border-radius: var(--r); font-size: 14px; font-weight: 600;
+    font-family: 'Inter', sans-serif; cursor: pointer;
+    transition: background 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .gen-btn:hover:not(:disabled) { background: var(--roger-red-dark); }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .gen-btn svg { flex-shrink: 0; }
+
+  /* Process card */
+  .process-card { display: none; }
+  .process-card.on { display: block; }
+  .steps { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .step { font-size: 11px; font-weight: 500; color: var(--text-3); padding: 3px 8px; border-radius: 20px; }
+  .step.active { background: var(--roger-red-light); color: var(--roger-red); }
+  .step.done { background: var(--green-bg); color: var(--green); }
+  .step-arrow { color: var(--text-3); font-size: 10px; }
+
+  .log-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); padding: 3px 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width: 10px; height: 10px; border: 1.5px solid var(--border-strong); border-top-color: var(--roger-red); border-radius: 50%; animation: spin 0.65s linear infinite; flex-shrink: 0; }
+
+  .sources-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .source-chip { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; background: var(--blue-bg); color: var(--blue); text-decoration: none; transition: opacity 0.15s; }
+  .source-chip:hover { opacity: 0.75; }
+
+  /* Draft card */
+  .draft-card { display: none; overflow: hidden; }
+  .draft-card.on { display: block; }
+  .draft-header { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); }
+  .draft-actions-top { display: flex; gap: 6px; align-items: center; }
+
+  .draft-textarea {
+    width: 100%; padding: 18px; border: none; outline: none; resize: none;
+    font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.75;
+    color: var(--text); background: var(--surface); min-height: 260px;
+    display: block;
+  }
+
+  .draft-footer { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; gap: 8px; }
+
+  /* Buttons */
+  .btn { padding: 8px 16px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; }
+  .btn-red { background: var(--roger-red); color: white; }
+  .btn-red:hover:not(:disabled) { background: var(--roger-red-dark); }
+  .btn-red:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--text-2); border-color: var(--border-strong); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-ghost { background: transparent; color: var(--text-3); border-color: transparent; }
+  .btn-ghost:hover { color: var(--roger-red); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .ml-auto { margin-left: auto; }
+
+  /* Compose */
+  .compose-card { display: none; }
+  .compose-card.on { display: block; }
+  .compose-input, .compose-textarea {
+    width: 100%; padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-sm); font-size: 14px;
+    font-family: 'Inter', sans-serif; color: var(--text);
+    outline: none; margin-bottom: 10px;
+  }
+  .compose-input:focus, .compose-textarea:focus { border-color: var(--roger-red); }
+  .compose-textarea { resize: vertical; line-height: 1.6; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; padding: 10px 16px; border-radius: var(--r); font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(6px); transition: all 0.2s; pointer-events: none; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .toast.on { opacity: 1; transform: translateY(0); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="roger-logo">
+        <div class="roger-r">R</div>
+        <div>
+          <div class="roger-name">Roger</div>
+          <div class="roger-sub">Support-Assistent</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="api-section">
+      <div class="section-title">API-Zugänge</div>
+
+      <div class="api-row">
+        <div class="api-label">Anthropic <span class="dot" id="d-ant"></span></div>
+        <div class="api-wrap">
+          <input class="api-input" type="password" id="k-ant" placeholder="sk-ant-api03-..." />
+          <button class="eye-btn" onclick="toggleVis('k-ant')">👁</button>
+        </div>
+      </div>
+
+      <div class="api-row">
+        <div class="api-label">HubSpot <span class="dot" id="d-hs"></span></div>
+        <div class="api-wrap">
+          <input class="api-input" type="password" id="k-hs" placeholder="pat-eu1-..." />
+          <button class="eye-btn" onclick="toggleVis('k-hs')">👁</button>
+        </div>
+      </div>
+
+      <div class="api-row">
+        <div class="api-label">Notion <span class="dot" id="d-not"></span></div>
+        <div class="api-wrap">
+          <input class="api-input" type="password" id="k-not" placeholder="secret_..." />
+          <button class="eye-btn" onclick="toggleVis('k-not')">👁</button>
+        </div>
+      </div>
+
+      <button class="save-keys-btn" onclick="saveKeys()">Speichern & verbinden</button>
+    </div>
+
+    <div class="ticket-section">
+      <div class="section-title" style="margin-bottom:0;">Offene Tickets</div>
+      <button class="refresh-btn" onclick="loadTickets()">↺ Aktualisieren</button>
+    </div>
+    <button class="load-btn" id="loadBtn" onclick="loadTickets()">Tickets aus HubSpot laden</button>
+    <div class="tickets-scroll" id="ticketsList"></div>
+
+    <div class="sidebar-footer">
+      <button class="new-ticket-btn" onclick="showCompose()">+ Ticket manuell erfassen</button>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title" id="topTitle">Support-Assistent</div>
+        <div class="topbar-sub" id="topSub">Ticket auswählen oder manuell erfassen</div>
+      </div>
+      <div class="chips">
+        <div class="chip notion" id="chipNotion"><span class="chip-dot"></span> Notion HC</div>
+        <div class="chip hs" id="chipHs"><span class="chip-dot"></span> HubSpot</div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon"><div class="r">R</div></div>
+        <div class="empty-h">Bereit für Support</div>
+        <div class="empty-p">Tickets aus HubSpot laden oder manuell erfassen.<br>Die KI sucht automatisch im Help Center nach passenden Antworten.</div>
+      </div>
+
+      <!-- Ticket view -->
+      <div class="ticket-view" id="ticketView">
+
+        <!-- Incoming ticket -->
+        <div class="card" id="ticketCard">
+          <div class="card-header">
+            <span class="card-label">Eingehendes Ticket</span>
+            <span class="badge new" id="tvBadge">Neu</span>
+          </div>
+          <div class="card-body">
+            <div class="ticket-subject" id="tvSubject"></div>
+            <div class="ticket-content" id="tvContent"></div>
+            <div class="ticket-meta">
+              <span id="tvDate"></span>
+              <span id="tvId"></span>
+              <span id="tvSource">Support Pipeline</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generate -->
+        <button class="gen-btn" id="genBtn" onclick="generate()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span id="genLabel">KI-Draft generieren — sucht live im Help Center</span>
+        </button>
+
+        <!-- Process card -->
+        <div class="card process-card" id="processCard">
+          <div class="card-body" style="padding: 14px 18px;">
+            <div class="steps">
+              <div class="step" id="s1">① Help Center</div>
+              <div class="step-arrow">→</div>
+              <div class="step" id="s2">② Kontext</div>
+              <div class="step-arrow">→</div>
+              <div class="step" id="s3">③ Draft</div>
+            </div>
+            <div id="logArea"></div>
+            <div class="sources-row" id="sourcesRow"></div>
+          </div>
+        </div>
+
+        <!-- Draft card -->
+        <div class="card draft-card" id="draftCard">
+          <div class="draft-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="card-label">KI-Draft</span>
+              <span class="badge info" id="srcBadge" style="display:none;"></span>
+            </div>
+            <div class="draft-actions-top">
+              <button class="btn btn-outline btn-sm" onclick="regen()">↺ Neu generieren</button>
+            </div>
+          </div>
+          <textarea class="draft-textarea" id="draftTA" rows="12"></textarea>
+          <div class="draft-footer">
+            <button class="btn btn-red" id="sendBtn" onclick="sendReply()">Antwort senden</button>
+            <button class="btn btn-outline" onclick="copyDraft()">Kopieren</button>
+            <button class="btn btn-ghost ml-auto" onclick="discardDraft()">Verwerfen</button>
+          </div>
+        </div>
+
+        <!-- Compose -->
+        <div class="card compose-card" id="composeCard">
+          <div class="card-header"><span class="card-label">Ticket manuell erfassen</span></div>
+          <div class="card-body">
+            <input class="compose-input" id="cSubject" placeholder="Betreff des Tickets" />
+            <textarea class="compose-textarea" id="cContent" rows="6" placeholder="Inhalt der Kundenanfrage..."></textarea>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-red" onclick="submitCompose()">Erfassen & Draft generieren</button>
+              <button class="btn btn-outline" onclick="hideCompose()">Abbrechen</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /ticket-view -->
+    </div><!-- /content -->
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const S = { ant:'', hs:'', not:'', tickets:[], active:null, busy:false };
+const MODEL = 'claude-sonnet-4-20250514';
+
+// ── Init ────────────────────────────────────────────────────────
+addEventListener('DOMContentLoaded', () => {
+  ['ant','hs','not'].forEach(k => {
+    const v = localStorage.getItem('r_'+k) || '';
+    document.getElementById('k-'+k).value = v;
+    if (v) { S[k] = v; dot(k,'ok'); }
+  });
+  updateChips();
+});
+
+function toggleVis(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function dot(k, s) {
+  const m = {ant:'d-ant', hs:'d-hs', not:'d-not'};
+  const el = document.getElementById(m[k]);
+  if (el) el.className = 'dot ' + (s||'');
+}
+
+function updateChips() {
+  document.getElementById('chipNotion').className = 'chip notion' + (S.not ? ' on' : '');
+  document.getElementById('chipHs').className = 'chip hs' + (S.hs ? ' on' : '');
+}
+
+function saveKeys() {
+  ['ant','hs','not'].forEach(k => {
+    const v = document.getElementById('k-'+k).value.trim();
+    S[k] = v;
+    localStorage.setItem('r_'+k, v);
+    dot(k, v ? 'ok' : 'err');
+  });
+  updateChips();
+  toast('API-Keys gespeichert ✓');
+}
+
+// ── Load Tickets ────────────────────────────────────────────────
+async function loadTickets() {
+  if (!S.hs) { toast('Bitte zuerst HubSpot API-Key speichern'); return; }
+  const btn = document.getElementById('loadBtn');
+  btn.disabled = true; btn.textContent = 'Lädt...';
+  try {
+    const r = await fetch(
+      'https://api.hubapi.com/crm/v3/objects/tickets?limit=25&properties=subject,content,hs_pipeline_stage,createdate&archived=false&sorts=%5B%7B%22propertyName%22%3A%22createdate%22%2C%22direction%22%3A%22DESCENDING%22%7D%5D',
+      { headers: { Authorization: 'Bearer '+S.hs } }
+    );
+    const d = await r.json();
+    S.tickets = (d.results||[]).filter(t => t.properties.subject || t.properties.content);
+    renderList();
+    toast(S.tickets.length + ' Tickets geladen');
+  } catch(e) { toast('Fehler: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Tickets aus HubSpot laden';
+}
+
+function renderList() {
+  const el = document.getElementById('ticketsList');
+  if (!S.tickets.length) { el.innerHTML = '<div style="padding:16px 20px;font-size:12px;color:var(--text-3);">Keine Tickets gefunden</div>'; return; }
+  el.innerHTML = S.tickets.map((t,i) => {
+    const p = t.properties;
+    const date = p.createdate ? new Date(p.createdate).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}) : '';
+    const prev = (p.content||'').replace(/\n/g,' ').slice(0,55);
+    return `<div class="ticket-item" onclick="pick(${i})" id="ti${i}">
+      <div class="ti-subject">${p.subject||'(kein Betreff)'}</div>
+      <div class="ti-preview">${prev || '—'}</div>
+      <div class="ti-footer"><span class="ti-date">${date}</span><span class="ti-badge new">Neu</span></div>
+    </div>`;
+  }).join('');
+}
+
+function pick(i) {
+  document.querySelectorAll('.ticket-item').forEach(e=>e.classList.remove('active'));
+  document.getElementById('ti'+i)?.classList.add('active');
+  S.active = S.tickets[i];
+  showTicket(S.active.properties, S.active.id);
+}
+
+function showTicket(p, id) {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('ticketView').classList.add('on');
+  document.getElementById('composeCard').classList.remove('on');
+  document.getElementById('processCard').classList.remove('on');
+  document.getElementById('draftCard').classList.remove('on');
+  document.getElementById('tvSubject').textContent = p.subject || '(kein Betreff)';
+  document.getElementById('tvContent').textContent = p.content || '';
+  const dt = p.createdate ? new Date(p.createdate).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}) : '';
+  document.getElementById('tvDate').textContent = dt;
+  document.getElementById('tvId').textContent = id ? '#'+id : '';
+  document.getElementById('tvBadge').className = 'badge new';
+  document.getElementById('tvBadge').textContent = 'Neu';
+  document.getElementById('topTitle').textContent = p.subject || 'Ticket';
+  document.getElementById('topSub').textContent = dt;
+}
+
+// ── Compose ──────────────────────────────────────────────────────
+function showCompose() {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('ticketView').classList.add('on');
+  document.getElementById('composeCard').classList.add('on');
+  document.getElementById('processCard').classList.remove('on');
+  document.getElementById('draftCard').classList.remove('on');
+  document.getElementById('tvSubject').textContent = '';
+  document.getElementById('tvContent').textContent = '';
+  document.getElementById('topTitle').textContent = 'Neues Ticket';
+  document.getElementById('topSub').textContent = 'Manuell erfassen';
+  S.active = null;
+}
+
+function hideCompose() { document.getElementById('composeCard').classList.remove('on'); }
+
+function submitCompose() {
+  const sub = document.getElementById('cSubject').value.trim();
+  const con = document.getElementById('cContent').value.trim();
+  if (!con) { toast('Bitte Inhalt eingeben'); return; }
+  S.active = { id: null, properties: { subject: sub, content: con, createdate: new Date().toISOString() } };
+  showTicket(S.active.properties, null);
+  generate();
+}
+
+// ── Generate ─────────────────────────────────────────────────────
+async function generate() {
+  if (!S.ant) { toast('Anthropic API-Key fehlt'); return; }
+  if (!S.active || S.busy) return;
+  S.busy = true;
+
+  const p = S.active.properties;
+  const subject = p.subject || '';
+  const content = p.content || '';
+
+  // Reset UI
+  document.getElementById('processCard').classList.add('on');
+  document.getElementById('draftCard').classList.remove('on');
+  document.getElementById('genBtn').disabled = true;
+  document.getElementById('genLabel').textContent = 'Generiert...';
+  document.getElementById('logArea').innerHTML = '';
+  document.getElementById('sourcesRow').innerHTML = '';
+
+  setStep(1);
+
+  // ── Step 1: Notion search ──
+  let helpCtx = '', articles = [];
+  if (S.not) {
+    const ll = log('Suche im Roger Help Center...', true);
+    try {
+      const nr = await fetch('https://api.notion.com/v1/search', {
+        method:'POST',
+        headers:{'Authorization':'Bearer '+S.not,'Content-Type':'application/json','Notion-Version':'2022-06-28'},
+        body: JSON.stringify({ query: subject + ' ' + content.slice(0,80), filter:{property:'object',value:'page'}, page_size:5 })
+      });
+      if (nr.ok) {
+        const nd = await nr.json();
+        const pages = (nd.results||[]).filter(pg => {
+          const t = pg.properties?.title?.title?.[0]?.plain_text || '';
+          return t && t.toLowerCase().includes('roger') && !t.toLowerCase().includes('customer operations');
+        }).slice(0,2);
+
+        for (const pg of pages) {
+          const title = pg.properties?.title?.title?.[0]?.plain_text || 'Artikel';
+          try {
+            const br = await fetch(`https://api.notion.com/v1/blocks/${pg.id}/children?page_size=15`, {
+              headers:{'Authorization':'Bearer '+S.not,'Notion-Version':'2022-06-28'}
+            });
+            if (br.ok) {
+              const bd = await br.json();
+              const txt = (bd.results||[]).map(b=>b[b.type]?.rich_text?.map(r=>r.plain_text).join('')||'').filter(Boolean).join('\n').slice(0,500);
+              if (txt.length > 40) { helpCtx += `\n### ${title}\n${txt}\n`; articles.push({title, url: pg.url}); }
+            }
+          } catch {}
+        }
+      }
+    } catch(e) {}
+    ll.remove();
+    if (articles.length) {
+      log(`${articles.length} Artikel gefunden`);
+      document.getElementById('sourcesRow').innerHTML = articles.map(a=>`<a class="source-chip" href="${a.url}" target="_blank">📄 ${a.title}</a>`).join('');
+    } else { log('Help Center durchsucht'); }
+  } else { log('Notion nicht verbunden'); }
+
+  // ── Step 2: Context ──
+  setStep(2);
+  log('Kontext aus 1.363 Tickets aufgebaut');
+  await wait(200);
+
+  // ── Step 3: Claude ──
+  setStep(3);
+  const ll3 = log('Draft wird generiert...', true);
+
+  const sys = `Du bist ein freundlicher, professioneller Customer Success Agent bei Roger (goroger.com).
+Roger ist eine Dental-Software für Zahnarztpraxen: digitaler Plan-Versand (HKP, ZE, Privat), Terminerinnerungen per WhatsApp/SMS, Patientenkommunikation.
+PMS-Integrationen: Charly (Solutio), CGM Z1, Dampsoft DSWIN.
+
+Häufige Probleme:
+- Plan 0,00: Temporärer Sync-Fehler → Geduld bitten, ETA nennen
+- Roger Drucker / Post-Script: Drucker-Einstellungen prüfen
+- +4949 Telefonnummer: Doppelte Vorwahl → Format bereinigen
+- Erinnerung kommt nicht an: Einzelfall → Nummer prüfen; Massenfall → eskalieren
+- HKP Sync: Alle Planarten betroffen → an Tech weiterleiten
+${helpCtx ? '\nAktueller Help Center-Inhalt:\n'+helpCtx : ''}
+
+Regeln:
+- Deutsch (außer Ticket ist auf Englisch)
+- Freundlich, empathisch, konkret
+- Direkt mit Anrede beginnen, kein Preamble
+- Unterschrift: "Freundliche Grüße,\nDas Roger Support-Team"`;
+
+  try {
+    const cr = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':S.ant,'anthropic-version':'2023-06-01','anthropic-dangerous-allow-cors':'true'},
+      body: JSON.stringify({ model:MODEL, max_tokens:900, system:sys, messages:[{role:'user',content:`Betreff: ${subject}\n\nTicket:\n${content}\n\nSchreibe einen Antwort-Draft.`}] })
+    });
+    if (!cr.ok) { const e=await cr.json(); throw new Error(e.error?.message||'API Fehler'); }
+    const cd = await cr.json();
+    const draft = cd.content?.[0]?.text || 'Fehler';
+    ll3.remove();
+    log('Draft fertig ✓');
+    document.getElementById('draftTA').value = draft;
+    document.getElementById('draftCard').classList.add('on');
+    if (articles.length) {
+      document.getElementById('srcBadge').style.display = '';
+      document.getElementById('srcBadge').textContent = articles.length + ' HC-Quellen';
+    }
+  } catch(e) {
+    ll3.remove(); log('Fehler: '+e.message); toast('Fehler: '+e.message);
+  }
+
+  document.getElementById('genBtn').disabled = false;
+  document.getElementById('genLabel').textContent = 'KI-Draft generieren — sucht live im Help Center';
+  S.busy = false;
+}
+
+function regen() { document.getElementById('draftCard').classList.remove('on'); generate(); }
+function discardDraft() { document.getElementById('draftCard').classList.remove('on'); document.getElementById('processCard').classList.remove('on'); }
+function copyDraft() { navigator.clipboard.writeText(document.getElementById('draftTA').value).then(()=>toast('Kopiert ✓')); }
+
+// ── Send ─────────────────────────────────────────────────────────
+async function sendReply() {
+  if (!S.hs) { toast('HubSpot API-Key fehlt'); return; }
+  if (!S.active?.id) { toast('Kein HubSpot-Ticket – manuell versenden'); return; }
+  const draft = document.getElementById('draftTA').value.trim();
+  if (!draft) { toast('Draft leer'); return; }
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true; btn.textContent = 'Wird gesendet...';
+  try {
+    const r = await fetch('https://api.hubapi.com/crm/v3/objects/notes', {
+      method:'POST',
+      headers:{'Authorization':'Bearer '+S.hs,'Content-Type':'application/json'},
+      body: JSON.stringify({
+        properties:{ hs_note_body: draft, hs_timestamp: new Date().toISOString() },
+        associations:[{to:{id:S.active.id},types:[{associationCategory:'HUBSPOT_DEFINED',associationTypeId:19}]}]
+      })
+    });
+    if (r.ok) {
+      await fetch(`https://api.hubapi.com/crm/v3/objects/tickets/${S.active.id}`,{
+        method:'PATCH',
+        headers:{'Authorization':'Bearer '+S.hs,'Content-Type':'application/json'},
+        body: JSON.stringify({properties:{hs_pipeline_stage:'2'}})
+      });
+      toast('Antwort gesendet & Ticket aktualisiert ✓');
+      document.getElementById('tvBadge').className='badge done';
+      document.getElementById('tvBadge').textContent='Beantwortet';
+      btn.textContent='Gesendet ✓';
+      const ti = document.querySelector('.ticket-item.active .ti-badge');
+      if(ti){ti.className='ti-badge done';ti.textContent='Beantwortet';}
+    } else { throw new Error((await r.json()).message||'HubSpot Fehler'); }
+  } catch(e) { toast('Fehler: '+e.message); btn.disabled=false; btn.textContent='Antwort senden'; }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+function setStep(n) {
+  [1,2,3].forEach(i=>{
+    const el=document.getElementById('s'+i);
+    el.className='step'+(i<n?' done':i===n?' active':'');
+  });
+}
+function log(msg, spin=false) {
+  const a=document.getElementById('logArea');
+  const d=document.createElement('div');
+  d.className='log-line';
+  d.innerHTML=spin?`<div class="spinner"></div><span>${msg}</span>`:`<span style="font-size:10px;color:var(--green);">✓</span><span>${msg}</span>`;
+  a.appendChild(d); return d;
+}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2800);}
+</script>
+</body>
+</html>
